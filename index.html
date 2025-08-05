@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成模型简介：流匹配与扩散模型</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" xintegrity="sha384-n8MVd4RsNIU0KOVEMcAgscc9ST4pRjQ+NBbeUFZXfv/HuHhAbg49IBBCqsUImWTA" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" xintegrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" xintegrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color-light: #f8fafc;
+            --text-color-light: #1e293b;
+            --card-bg-light: #ffffff;
+            --border-color-light: #e2e8f0;
+            --heading-color-light: #0f172a;
+            --link-color-light: #2563eb;
+            --nav-bg-light: rgba(255, 255, 255, 0.8);
+
+            --bg-color-dark: #0b1120;
+            --text-color-dark: #cbd5e1;
+            --card-bg-dark: #1c273a;
+            --border-color-dark: #334155;
+            --heading-color-dark: #f1f5f9;
+            --link-color-dark: #60a5fa;
+            --nav-bg-dark: rgba(11, 17, 32, 0.8);
+        }
+        html.dark {
+            --bg-color: var(--bg-color-dark);
+            --text-color: var(--text-color-dark);
+            --card-bg: var(--card-bg-dark);
+            --border-color: var(--border-color-dark);
+            --heading-color: var(--heading-color-dark);
+            --link-color: var(--link-color-dark);
+            --nav-bg: var(--nav-bg-dark);
+        }
+        html:not(.dark) {
+            --bg-color: var(--bg-color-light);
+            --text-color: var(--text-color-light);
+            --card-bg: var(--card-bg-light);
+            --border-color: var(--border-color-light);
+            --heading-color: var(--heading-color-light);
+            --link-color: var(--link-color-light);
+            --nav-bg: var(--nav-bg-light);
+        }
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            padding-top: 64px; /* Add padding to body to offset for fixed navbar */
+        }
+        .katex { font-size: 1.1em !important; }
+        h1, h2, h3 { color: var(--heading-color); }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .concept-card {
+            background-color: var(--card-bg);
+            border-left: 4px solid var(--link-color);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .highlight-box {
+            background-color: var(--bg-color-dark);
+            color: var(--text-color-dark);
+            border-left: 4px solid #34d399;
+        }
+        html.dark .highlight-box {
+            background-color: #022c22;
+            border-left: 4px solid #6ee7b7;
+        }
+        .proof-box {
+            background-color: rgba(239, 246, 255, 0.5);
+            border-left: 4px solid #60a5fa;
+        }
+        html.dark .proof-box {
+            background-color: rgba(30, 41, 59, 0.5);
+            border-left: 4px solid #3b82f6;
+        }
+        nav {
+            background-color: var(--nav-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .nav-link.active {
+            color: var(--link-color);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- Navigation Bar -->
+    <nav class="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+        <div class="container mx-auto px-4 max-w-4xl">
+            <div class="flex justify-between items-center h-16">
+                <a href="#" class="text-xl font-bold" style="color: var(--heading-color);">Flow & Diffusion</a>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="#flow-models" class="nav-link text-sm font-medium hover:text-blue-500 transition-colors">流模型</a>
+                    <a href="#diffusion-models" class="nav-link text-sm font-medium hover:text-blue-500 transition-colors">扩散模型</a>
+                    <a href="#flow-matching" class="nav-link text-sm font-medium hover:text-blue-500 transition-colors">流匹配</a>
+                    <a href="#score-matching" class="nav-link text-sm font-medium hover:text-blue-500 transition-colors">分数匹配</a>
+                    <a href="#gaussian-path-example" class="nav-link text-sm font-medium hover:text-blue-500 transition-colors">高斯路径</a>
+                    <a href="#supplementary" class="nav-link text-sm font-medium hover:text-blue-500 transition-colors">术语对比</a>
+                    <button id="theme-toggle-desktop" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none">
+                        <svg class="h-5 w-5 theme-icon-light" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        <svg class="h-5 w-5 theme-icon-dark hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center">
+                    <button id="theme-toggle-mobile" class="p-2 mr-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none">
+                         <svg class="h-5 w-5 theme-icon-light" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        <svg class="h-5 w-5 theme-icon-dark hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    </button>
+                    <button id="mobile-menu-button" class="p-2 text-gray-600 dark:text-gray-300 focus:outline-none">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden">
+            <a href="#flow-models" class="block py-2 px-4 text-sm nav-link">流模型</a>
+            <a href="#diffusion-models" class="block py-2 px-4 text-sm nav-link">扩散模型</a>
+            <a href="#flow-matching" class="block py-2 px-4 text-sm nav-link">流匹配</a>
+            <a href="#score-matching" class="block py-2 px-4 text-sm nav-link">分数匹配</a>
+            <a href="#gaussian-path-example" class="block py-2 px-4 text-sm nav-link">高斯路径</a>
+            <a href="#supplementary" class="block py-2 px-4 text-sm nav-link">术语对比</a>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8 md:py-16 max-w-4xl">
+        <!-- Header -->
+        <header class="text-center mb-16">
+            <p class="text-lg md:text-xl font-light italic mb-4">"Creating noise from data is easy; creating data from noise is generative modeling."</p>
+            <p class="text-md md:text-lg font-medium mb-8">-- Yang Song</p>
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">生成模型简介：流匹配与扩散模型</h1>
+            <p class="text-lg md:text-xl text-gray-500 dark:text-gray-400">主讲人: 蒋子轩</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="space-y-12">
+            
+            <!-- Section 1: 生成 -->
+            <section id="generation" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">生成 (Generation)</h2>
+                <div class="card p-6 rounded-lg shadow-md">
+                    <h3 class="text-2xl font-semibold mb-4">生成什么？</h3>
+                    <p class="mb-4">从根本上说，任何类型的数据都可以被表示为一个高维向量 (Vector)。生成模型的目标就是创造这些向量。</p>
+                    <div class="flex justify-center card p-4 rounded-lg my-4">
+                        <span>$z \in \mathbb{R}^d$</span>
+                    </div>
+                    <p class="mb-4">例如，以下这些看似复杂的数据，都可以被视为特定形式的向量：</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center mt-6">
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">图像</h4>
+                            <p class="text-sm my-2">一个 $H \times W \times 3$ 的像素矩阵可以被展平为一个长向量。</p>
+                            <span>$z \in \mathbb{R}^{H \times W \times 3}$</span>
+                        </div>
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">视频</h4>
+                             <p class="text-sm my-2">一个 $T \times H \times W \times 3$ 的张量同样可以被视为一个更高维的向量。</p>
+                            <span>$z \in \mathbb{R}^{T \times H \times W \times 3}$</span>
+                        </div>
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">分子结构</h4>
+                             <p class="text-sm my-2">N个原子在3D空间中的坐标可以被连接成一个向量。</p>
+                            <span>$z \in \mathbb{R}^{3 \times N}$</span>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-semibold mt-8 mb-4">希望生成的样本有怎样的性质？</h3>
+                    <p class="mb-4">我们希望生成的样本 $z$ 看起来像是从真实数据的概率分布 $p_{\text{data}}$ 中采样得到的：</p>
+                    <div class="flex justify-center card p-4 rounded-lg">
+                        <span>$z \sim p_{\text{data}}$</span>
+                    </div>
+                    <p class="mt-6 text-xl text-center font-semibold">生成即采样！</p>
+                    <p class="mt-4">因此，问题转化为：如何对真实数据分布 $p_{\text{data}}$ 进行建模？我们所拥有的只是从该分布中采样出的一组有限样本：</p>
+                    <div class="flex justify-center card p-4 rounded-lg mt-2">
+                        <span>$z_1, \dots, z_N \sim p_{\text{data}}$</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: 从噪声到数据 -->
+            <section id="noise-to-data" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">从噪声到数据分布</h2>
+                <div class="card p-6 rounded-lg shadow-md">
+                    <p class="mb-4">直接对复杂的数据分布 $p_{\text{data}}$ 建模非常困难。我们的策略是“积跬步以至千里”。</p>
+                    <p class="mb-4">我们从一个最简单的分布——纯粹的噪声分布（标准正态分布）开始：</p>
+                    <div class="flex justify-center card p-4 rounded-lg">
+                        <span>$p_{\text{init}} = \mathcal{N}(0, I_d)$</span>
+                    </div>
+                    <p class="mt-6 mb-4">为了学习从初始分布 $p_{\text{init}}$ 到目标数据分布 $p_{\text{data}}$ 的变换，我们需要模拟数据点的“流动”。什么样的数学工具能模拟这种“流动”或“演化”呢？</p>
+                    <p class="text-center text-2xl font-bold mt-6" style="color: var(--link-color);">微分方程！</p>
+                </div>
+            </section>
+
+            <!-- Section 3: 流模型 -->
+            <section id="flow-models" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">流模型 (Flow Models)</h2>
+                <div class="card p-6 rounded-lg shadow-md space-y-6">
+                    <p>我们先介绍一些基本概念，这些概念非常简单。</p>
+                    <div class="concept-card p-4 rounded-lg">
+                        <h4 class="font-semibold text-lg">1. 轨迹 (Trajectory)</h4>
+                        <p>描述一个点在一段时间内的路径。某个时间点，点在哪里？</p>
+                        <span>$X: [0,1] \to \mathbb{R}^d, \quad t \mapsto X_t$</span>
+                    </div>
+                    <div class="concept-card p-4 rounded-lg">
+                        <h4 class="font-semibold text-lg">2. 向量场 (Vector Field)</h4>
+                        <p>也叫速度场，定义了空间中每个点在特定时间的速度。某时某地，点往哪跑？</p>
+                        <span>$u: \mathbb{R}^d \times [0,1] \to \mathbb{R}^d, \quad (x,t) \mapsto u_t(x)$</span>
+                    </div>
+                    <div class="concept-card p-4 rounded-lg">
+                        <h4 class="font-semibold text-lg">3. 常微分方程 (ODE)</h4>
+                        <p>将点的瞬时速度与向量场联系起来。位置的导数是速度。</p>
+                        <span>$\frac{d}{dt}X_t = u_t(X_t)$</span>
+                    </div>
+                    <div class="concept-card p-4 rounded-lg">
+                        <h4 class="font-semibold text-lg">4. 初始条件 (Initial Condition)</h4>
+                        <p>定义了轨迹的起点。</p>
+                        <span>$X_0 = x_0$</span>
+                    </div>
+                    <p class="mt-6">然而，我们想要的是一个统一的描述，能处理任意初始条件。这就引出了流函数的概念。</p>
+                     <div class="concept-card p-4 rounded-lg">
+                        <h4 class="font-semibold text-lg">5. 流函数 (Flow Function)</h4>
+                        <p>流函数 $\psi_t(x_0)$ 是给定不同初始条件 $x_0$ 的轨迹集合。它描述了从任意出发点开始的完整流动。</p>
+                        <span>$\psi: \mathbb{R}^d \times [0,1] \to \mathbb{R}^d, \quad (x_0,t) \mapsto \psi_t(x_0)$</span>
+                        <p class="mt-4">流函数需要满足两个条件：</p>
+                        <ul class="list-disc list-inside mt-2 space-y-2">
+                            <li>满足ODE: <span>$\frac{d}{dt}\psi_t(x_0) = u_t(\psi_t(x_0))$</span></li>
+                            <li>满足初始条件: <span>$\psi_0(x_0) = x_0$</span></li>
+                        </ul>
+                    </div>
+                    <div class="proof-box p-6 rounded-lg mt-6">
+                        <h4 class="font-semibold text-lg mb-2">总结：概念关系</h4>
+                        <p>上述概念之间的关系非常清晰：向量场决定ODE；给定初始条件，ODE的解是一个轨迹；而流函数是所有这些轨迹的集合。只要有了流函数，我们就能实现从任意噪声到目标数据的生成。</p>
+                    </div>
+                    <p class="mt-6 font-semibold text-center text-lg">这个“一条龙服务”的起点是向量场，因此学习向量场就是我们的核心目标。</p>
+                </div>
+            </section>
+
+            <!-- Section 4: 扩散模型 -->
+            <section id="diffusion-models" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">扩散模型 (Diffusion Models)</h2>
+                <div class="card p-6 rounded-lg shadow-md">
+                    <p class="mb-4">流模型是确定性的。如果我们想在生成过程中引入随机性，该怎么做呢？答案是使用随机微分方程 (SDE)。</p>
+                    <div class="concept-card p-4 rounded-lg">
+                        <h4 class="font-semibold text-lg">随机微分方程 (SDE)</h4>
+                        <p>SDE在ODE的基础上增加了一个随机项：</p>
+                        <div class="my-4 text-center"><span>$dX_t = u_t(X_t)dt + \sigma_t dW_t$</span></div>
+                        <p>这里出现了两个新变量：</p>
+                        <ul class="list-disc list-inside mt-2 space-y-2">
+                            <li>$\sigma_t$: 扩散系数，描述随机性的大小。</li>
+                            <li>$W_t$: 布朗运动（或维纳过程），一种随机过程，其增量服从正态分布: <br><span>$W_{t+h} = W_t + \sqrt{h}\epsilon_t, \quad \epsilon_t \sim \mathcal{N}(0, I_d)$</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Section 5: 生成过程 -->
+            <section id="generation-process" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">生成过程：模拟微分方程</h2>
+                <div class="card p-6 rounded-lg shadow-md">
+                    <p class="mb-4">至此，我们理论上已经说明，只要学会了向量场，就能实现生成。然而，微分方程通常没有解析解，需要通过数值方法模拟。下面是两种最基础的模拟方法：</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">流模型 (ODE): 欧拉法</h4>
+                            <span>$X_{t+h} = X_t + h u_t(X_t)$</span>
+                        </div>
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">扩散模型 (SDE): Euler-Maruyama法</h4>
+                            <span>$X_{t+h} = X_t + h u_t(X_t) + \sqrt{h}\sigma_t\epsilon_t$</span>
+                            <p class="mt-2">其中 <span>$\epsilon_t \sim \mathcal{N}(0, I_d)$</span></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 6: 流匹配 -->
+            <section id="flow-matching" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">流匹配 (Flow Matching)</h2>
+                <div class="card p-6 rounded-lg shadow-md space-y-8">
+                    <p>我们只剩下最后一个问题：如何学习向量场 $u_t^\theta(x)$？一个自然的想法是使用平方误差损失函数来匹配一个目标向量场 $u_t^{\text{target}}(x)$。</p>
+                    
+                    <h3 class="text-2xl font-semibold pt-4">从条件路径到边缘路径</h3>
+                    <p>为了构建目标向量场，我们首先定义一个“条件概率路径” $p_t(x|z)$。这条路径描述了如何将初始的噪声分布 $p_{\text{init}}$ 平滑地转变为一个以特定数据点 $z$ 为中心的分布。为了确保这个过程的起点和终点正确，该路径必须满足以下两个关键的<strong>边界条件</strong>：</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">起点 (t=0)</h4>
+                            <p class="my-2">在时间起点，分布必须是纯粹的噪声分布。</p>
+                            <span>$p_0(\cdot|z) = p_{\text{init}}$</span>
+                        </div>
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">终点 (t=1)</h4>
+                            <p class="my-2">在时间终点，分布必须完全集中在目标数据点 $z$ 上（一个狄拉克函数）。</p>
+                            <span>$p_1(\cdot|z) = \delta_z$</span>
+                        </div>
+                    </div>
+                    <p class="mt-4">有了这条路径，我们就可以定义一个相应的<strong>条件向量场</strong> $u_t^{\text{target}}(x|z)$。这个向量场必须满足以下性质：如果一个粒子从初始分布 $X_0 \sim p_{\text{init}}$ 出发，并根据微分方程 $\frac{d}{dt}X_t = u_t^{\text{target}}(X_t|z)$ 进行演化，那么在任意时刻 $t$，该粒子的分布 $X_t$ 都将精确地等于我们预设的条件概率路径 $p_t(\cdot|z)$。</p>
+                    <p class="mt-4">通过对所有真实数据 $z \sim p_{\text{data}}$ 的条件路径进行积分，我们得到了边缘概率路径 $p_t(x)$，它描述了从整个噪声分布 $p_{\text{init}}$ 到整个数据分布 $p_{\text{data}}$ 的演变。</p>
+                    <div class="card p-4 rounded-lg text-center mt-2"><span>$p_t(x) = \int p_t(x|z)p_{\text{data}}(z)dz$</span></div>
+                    <p class="mt-4">相应的，我们也可以定义一个边缘向量场 $u_t^{\text{target}}(x)$。这个向量场被精确地构造成能驱动粒子产生我们想要的边缘概率路径 $p_t(x)$。</p>
+                    <div class="card p-4 rounded-lg text-center mt-2"><span>$u_t^{\text{target}}(x) = \int u_t^{\text{target}}(x|z) \frac{p_t(x|z)p_{\text{data}}(z)}{p_t(x)} dz$</span></div>
+                    
+                    <div class="highlight-box p-6 rounded-lg">
+                        <h4 class="font-semibold text-lg mb-2">核心挑战</h4>
+                        <p>这个边缘向量场 $u_t^{\text{target}}(x)$ 的定义需要对整个数据集进行积分，这在计算上是不可行的。</p>
+                    </div>
+
+                    <h3 class="text-2xl font-semibold pt-4">解决方案：条件流匹配 (CFM)</h3>
+                    <p>流匹配的精妙之处在于，它证明了我们可以通过优化一个更容易计算的“条件”损失函数来间接优化那个难以处理的“边缘”损失函数。</p>
+                    <p>我们定义两个损失函数:</p>
+                     <ul class="list-disc list-inside mt-2 space-y-2">
+                        <li><strong>边缘流匹配损失 (FM Loss)</strong>: 难以计算。 <br>
+                        <span>$\mathcal{L}_{\text{FM}}(\theta) = \mathbb{E}_{t, x \sim p_t(x)} [||u_t^\theta(x) - u_t^{\text{target}}(x)||^2]$</span></li>
+                        <li><strong>条件流匹配损失 (CFM Loss)</strong>: 容易计算。 <br>
+                        <span>$\mathcal{L}_{\text{CFM}}(\theta) = \mathbb{E}_{t, z \sim p_{\text{data}}, x \sim p_t(\cdot|z)} [||u_t^\theta(x) - u_t^{\text{target}}(x|z)||^2]$</span></li>
+                    </ul>
+                    
+                    <div class="highlight-box p-6 rounded-lg">
+                        <h4 class="font-semibold text-lg mb-2">关键定理</h4>
+                        <p>两个损失函数的梯度是相等的！</p>
+                        <div class="my-4 text-center"><span>$\nabla_\theta \mathcal{L}_{\text{FM}}(\theta) = \nabla_\theta \mathcal{L}_{\text{CFM}}(\theta)$</span></div>
+                        <p>这意味着我们可以通过最小化容易计算的CFM损失来达到我们的目标。这解决了计算不可行的问题。</p>
+                    </div>
+
+                    <div class="proof-box p-6 rounded-lg">
+                        <h4 class="font-semibold text-lg mb-2">关键定理证明概要</h4>
+                        <p>下面简述证明过程，展示 $\mathcal{L}_{\text{FM}}(\theta)$ 和 $\mathcal{L}_{\text{CFM}}(\theta)$ 只相差一个与 $\theta$ 无关的常数。</p>
+                        <ol class="list-decimal list-inside space-y-4 mt-4">
+                            <li>
+                                <strong>展开 $\mathcal{L}_{\text{FM}}(\theta)$</strong>:
+                                <p>将平方项展开，并将不依赖于 $\theta$ 的项分离为常数 $C_1$。</p>
+                                <span>$\mathcal{L}_{\text{FM}}(\theta) = \mathbb{E}[||u_\theta(x)||^2 - 2u_\theta(x)^T u_t^{\text{target}}(x)] + C_1$</span>
+                                <p>其中 $C_1 = \mathbb{E}[||u_t^{\text{target}}(x)||^2]$</p>
+                            </li>
+                            <li>
+                                <strong>变换交叉项</strong>:
+                                <p>通过积分变换，可以将边缘期望转换为条件期望。</p>
+                                <span>$\mathbb{E}[u_\theta(x)^T u_t^{\text{target}}(x)] = \mathbb{E}[u_\theta(x)^T u_t^{\text{target}}(x|z)]$</span>
+                            </li>
+                            <li>
+                                <strong>代数重组 (补全平方)</strong>:
+                                <p>将变换后的交叉项代回，并通过“加一项减一项”的方式来补全平方，最终得到CFM损失函数。</p>
+                                <span>$\mathbb{E}[||u_\theta(x)||^2 - 2u_\theta(x)^T u_t^{\text{target}}(x|z) + ||u_t^{\text{target}}(x|z)||^2] - \mathbb{E}[||u_t^{\text{target}}(x|z)||^2] + C_1$</span>
+                                <p>上式的第一部分就是 $\mathcal{L}_{\text{CFM}}(\theta)$，后两部分是与 $\theta$ 无关的常数。</p>
+                            </li>
+                        </ol>
+                    </div>
+
+                    <h3 class="text-2xl font-semibold pt-4">完整流程</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">训练</h4>
+                            <p>1. 采样 $t, z, x$</p>
+                            <p>2. 计算 $\mathcal{L}_{\text{CFM}}(\theta)$</p>
+                            <p>3. 优化得到向量场 $u_t^\theta$</p>
+                        </div>
+                        <div class="concept-card p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg">生成</h4>
+                            <p>1. 采样初始噪声 $x_0$</p>
+                            <p>2. 用 $u_t^\theta$ 模拟微分方程</p>
+                            <p>3. 模拟到 $t=1$ 得到生成样本</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Section 7: 分数匹配 -->
+            <section id="score-matching" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">分数匹配 (Score Matching)</h2>
+                <div class="card p-6 rounded-lg shadow-md space-y-6">
+                    <p>分数匹配是与流匹配密切相关的概念，是理解扩散模型的另一条路径。这里的“分数”指的是对数概率的梯度。</p>
+                    <ul class="list-disc list-inside space-y-4 mt-4">
+                        <li><strong>条件分数</strong>: <span>$\nabla \log p_t(x|z)$</span></li>
+                        <li><strong>边缘分数</strong>: <span>$\nabla \log p_t(x) = \int \nabla \log p_t(x|z) \frac{p_t(x|z)p_{\text{data}}(z)}{p_t(x)} dz$</span></li>
+                    </ul>
+                    <p class="mt-4">与流匹配类似，直接匹配边缘分数是困难的，因此我们定义相应的损失函数：</p>
+                    <ul class="list-disc list-inside mt-2 space-y-4">
+                        <li><strong>边缘分数匹配损失 (SM Loss)</strong>: 难以计算。 <br>
+                        <span>$\mathcal{L}_{\text{SM}}(\theta) = \mathbb{E}_{t, x \sim p_t(x)} [||s_t^\theta(x) - \nabla\log p_t(x)||^2]$</span></li>
+                        <li><strong>条件分数匹配损失 (CSM Loss)</strong>: 容易计算。 <br>
+                        <span>$\mathcal{L}_{\text{CSM}}(\theta) = \mathbb{E}_{t, z \sim p_{\text{data}}, x \sim p_t(\cdot|z)} [||s_t^\theta(x) - \nabla\log p_t(x|z)||^2]$</span></li>
+                    </ul>
+                    <div class="highlight-box p-6 rounded-lg mt-4">
+                        <h4 class="font-semibold text-lg mb-2">关键定理</h4>
+                        <p>同样地，这两个损失函数的梯度是相等的：</p>
+                        <div class="my-4 text-center"><span>$\nabla_\theta \mathcal{L}_{\text{SM}}(\theta) = \nabla_\theta \mathcal{L}_{\text{CSM}}(\theta)$</span></div>
+                    </div>
+                     <p class="mt-6">分数匹配对于扩散模型至关重要，因为SDE的演化同时依赖于向量场和分数。一个重要的定理（Fokker-Planck方程）表明，SDE的概率密度演化如下：</p>
+                    <div class="flex justify-center card p-4 rounded-lg mt-2">
+                        <span>$dX_t = \left[ u_t^{\text{target}}(X_t) + \frac{\sigma_t^2}{2} \nabla \log p_t(X_t) \right] dt + \sigma_t dW_t \quad \Rightarrow \quad X_t \sim p_t$</span>
+                    </div>
+                    <p class="mt-4">这意味着，要实现扩散模型的生成，我们既需要学习向量场 $u_t$，也需要学习分数 $\nabla \log p_t$。那我们是不是需要分别训练两个模型呢？答案是不一定。</p>
+                    <p class="mt-2 font-semibold">在高斯概率路径这种最常用的情形下，两者可以相互转换，不需要分别训练。</p>
+                </div>
+            </section>
+
+            <!-- Section 8: 例子：高斯概率路径 -->
+            <section id="gaussian-path-example" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">例子：高斯概率路径</h2>
+                <div class="card p-6 rounded-lg shadow-md space-y-8">
+                    <p>高斯概率路径是我们最常用的路径，它极大地简化了问题，并统一了流匹配和分数匹配。</p>
+                    <h3 class="text-2xl font-semibold">定义</h3>
+                    <p>条件概率路径被定义为一个高斯分布：</p>
+                    <div class="flex justify-center card p-4 rounded-lg"><span>$p_t(\cdot|z) = \mathcal{N}(\alpha_t z, \beta_t^2 I_d)$</span></div>
+                    <p>其中参数需要满足边界条件：$\alpha_0=0, \beta_0=1$ 和 $\alpha_1=1, \beta_1=0$。</p>
+                    
+                    <h3 class="text-2xl font-semibold">采样与损失函数推导</h3>
+                    <p>在训练的每一步，我们通过以下方式采样来计算损失函数：</p>
+                    <ol class="list-decimal list-inside space-y-2 mt-4 card p-4 rounded-lg">
+                        <li>采样时间 $t \sim \text{Unif}[0,1]$</li>
+                        <li>从数据集中采样一个真实数据点 $z \sim p_{\text{data}}$</li>
+                        <li>采样一个标准正态噪声 $\epsilon \sim \mathcal{N}(0, I_d)$</li>
+                        <li>根据高斯路径定义，构造出在时间 $t$ 的样本点 $x_t = \alpha_t z + \beta_t \epsilon$</li>
+                    </ol>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <h4 class="text-xl font-semibold mb-2">流匹配 (CFM)</h4>
+                            <p>对于高斯路径，其对应的条件向量场可以通过求解微分方程得到，其解的形式为：</p>
+                            <div class="card p-2 rounded-lg text-center"><span>$u_t^{\text{target}}(x|z) = (\dot{\alpha}_t - \frac{\dot{\beta}_t}{\beta_t}\alpha_t)z + \frac{\dot{\beta}_t}{\beta_t}x$</span></div>
+                            <p>代入CFM损失函数，并用 $x_t = \alpha_t z + \beta_t \epsilon$ 替换：</p>
+                             <div class="card p-2 rounded-lg text-center"><span>$\mathcal{L}_{\text{CFM}}(\theta) = \mathbb{E}[||u_t^\theta(\alpha_t z + \beta_t \epsilon) - (\dot{\alpha}_t z + \dot{\beta}_t \epsilon)||^2]$</span></div>
+                            <p class="mt-4">当选择线性插值 $\alpha_t = t, \beta_t = 1-t$ 时，$\dot{\alpha}_t=1, \dot{\beta}_t=-1$，损失函数变得异常简单：</p>
+                            <div class="highlight-box p-4 rounded-lg mt-2"><span>$\mathcal{L}_{\text{CFM}}(\theta) = \mathbb{E}[||u_t^\theta(tz + (1-t)\epsilon) - (z - \epsilon)||^2]$</span></div>
+                            <p class="mt-2 font-semibold">这个简单的损失函数正是 Stable Diffusion 3 等模型的原理！</p>
+                        </div>
+                        <div class="space-y-4">
+                            <h4 class="text-xl font-semibold mb-2">分数匹配 (CSM)</h4>
+                             <p>对于高斯路径，条件分数的计算非常直接：</p>
+                             <div class="card p-2 rounded-lg text-center"><span>$\nabla \log p_t(x|z) = -\frac{x - \alpha_t z}{\beta_t^2}$</span></div>
+                            <p>代入CSM损失函数：</p>
+                            <div class="card p-2 rounded-lg text-center"><span>$\mathcal{L}_{\text{CSM}}(\theta) = \mathbb{E}[||s_t^\theta(x) + \frac{x - \alpha_t z}{\beta_t^2}||^2]$</span></div>
+                            <p class="mt-4">用 $x_t = \alpha_t z + \beta_t \epsilon$ 替换，并令 $s_t^\theta(x) = -\frac{\epsilon_t^\theta(x)}{\beta_t}$ (忽略常数)，我们得到：</p>
+                            <div class="highlight-box p-4 rounded-lg mt-2"><span>$\mathcal{L} \propto \mathbb{E}[||\epsilon_t^\theta(\alpha_t z + \beta_t \epsilon) - \epsilon||^2]$</span></div>
+                            <p class="mt-2 font-semibold">这个式子表明我们本质上是在预测噪声 $\epsilon$，这就是大名鼎鼎的 DDPM 的原理！</p>
+                        </div>
+                    </div>
+
+                    <h3 class="text-2xl font-semibold pt-4">高斯路径下的大一统</h3>
+                    <p>在高斯路径下，条件向量场和条件分数都是 $x$ 和 $z$ 的线性组合，因此它们可以相互转换。这解释了为什么早期的扩散模型可以仅用分数匹配来表述。然而，流匹配是一个更通用的框架，因为它不局限于高斯路径。</p>
+                </div>
+            </section>
+            
+            <!-- Section 9: 补充说明 -->
+            <section id="supplementary" class="scroll-mt-16">
+                <h2 class="text-3xl font-bold border-b-2 border-blue-500 pb-2 mb-6">补充说明：新旧术语对比</h2>
+                <div class="card p-6 rounded-lg shadow-md space-y-10">
+                    <p>本教程提供了一套最现代、最统一的框架来理解流匹配和扩散模型。为了帮助理解文献，这里对一些新旧术语进行对比，并解释其演进过程。</p>
+                    
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-4">1. 离散时间 vs. 连续时间</h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="proof-box p-4 rounded-lg">
+                                <h4 class="font-semibold text-lg mb-2">旧方法 (离散时间)</h4>
+                                <p>想象一下，把一张清晰的图片变模糊，就像让它一步一步地走下 1000 级台阶，每一步都增加一点噪声。这个过程是固定的、分立的。</p>
+                                <p class="mt-2"><strong>缺点</strong>: 训练前必须定好总步数（台阶数不能变）。更重要的是，用来指导模型学习的“损失函数”是一个被称为 ELBO 的近似值（证据下界），它只是我们真正想优化的目标的“下限”，不够精确。</p>
+                            </div>
+                            <div class="highlight-box p-4 rounded-lg">
+                                <h4 class="font-semibold text-lg mb-2">新方法 (连续时间)</h4>
+                                <p>后来的研究者发现，可以用微分方程 (SDE/ODE) 来描述这个过程。这就不再是走台阶，而是顺着一个平滑的滑梯向下滑。</p>
+                                <p class="mt-2"><strong>优点</strong>: 这个过程是连续的。最关键的突破是，之前那个近似的 ELBO 在这个框架下变成了精确的等式！这使得理论在数学上更“干净”。同时，模型训练好后，我们可以自由选择从滑梯的哪个位置开始滑、滑多快（即灵活控制生成过程），实践性更强。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-4">2. 前向过程 vs. 概率路径</h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="proof-box p-4 rounded-lg">
+                                <h4 class="font-semibold text-lg mb-2">旧术语 (前向过程, Forward Process)</h4>
+                                <p>这特指早期模型中那条具体的、将数据变成高斯噪声的路线。它是一个具体的随机微分方程 (SDE)。</p>
+                                <p class="mt-2"><strong>问题</strong>: 这个词会带来误解。首先，我们在训练时并没有真的去模拟（simulate）这个过程，而是直接用公式跳到任意时间点进行采样。其次，这个过程理论上要花无穷时间才能走到终点（纯噪声）。</p>
+                            </div>
+                            <div class="highlight-box p-4 rounded-lg">
+                                <h4 class="font-semibold text-lg mb-2">新术语 (概率路径, Probability Path)</h4>
+                                <p>这是一个更通用、更抽象的概念，就像一张地图。它不仅仅描述从数据到噪声这一条路，而是可以描述任何两个概率分布之间的演变路径。</p>
+                                <p class="mt-2"><strong>优点</strong>: “前向过程”只是这张地图上的一条特定路线（高斯概率路径）。使用“概率路径”这个词，框架变得更通用，可以容纳更多样的模型（如流匹配），也避免了上述的误解。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-4">3. 时间反转 vs. 求解Fokker-Planck方程</h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="proof-box p-4 rounded-lg">
+                                <h4 class="font-semibold text-lg mb-2">旧思路 (时间反转, Time-Reversal)</h4>
+                                <p>最开始的理论非常精巧，它通过严格的数学推导，找到了加噪过程SDE的“时间反转”形式。这就像要求你必须严格按照来时的脚印原路返回。</p>
+                                <p class="mt-2"><strong>问题</strong>: 在生成图像这类任务中，我们只关心最终生成的清晰图像，并不在乎返回的路径是否是那个“唯一的、真实”的逆过程。严格遵循时间反转不仅复杂，有时效果还不好。</p>
+                            </div>
+                            <div class="highlight-box p-4 rounded-lg">
+                                <h4 class="font-semibold text-lg mb-2">新思路 (求解Fokker-Planck方程)</h4>
+                                <p>现代方法更加直接。它们利用一个更基本的物理/数学定律——Fokker-Planck方程——来直接构建“去噪”过程。</p>
+                                <p class="mt-2"><strong>优点</strong>: 这就像打开了GPS直接导航到目的地。它告诉你每个位置最快的方向，而不管你来时是怎么走的。这种方法更直接、更灵活，也构成了各种高效采样方法（ODE采样器）的理论基础。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // KaTeX auto-rendering
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "$", right: "$", display: false},
+                    {left: "\\(", right: "\\)", display: false},
+                    {left: "\\[", right: "\\]", display: true}
+                ],
+                throwOnError : false
+            });
+
+            // Theme toggle functionality
+            const themeToggleBtns = document.querySelectorAll('#theme-toggle-desktop, #theme-toggle-mobile');
+            const themeIconsLight = document.querySelectorAll('.theme-icon-light');
+            const themeIconsDark = document.querySelectorAll('.theme-icon-dark');
+
+            const applyTheme = (theme) => {
+                if (theme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                    themeIconsLight.forEach(icon => icon.classList.add('hidden'));
+                    themeIconsDark.forEach(icon => icon.classList.remove('hidden'));
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    themeIconsLight.forEach(icon => icon.classList.remove('hidden'));
+                    themeIconsDark.forEach(icon => icon.classList.add('hidden'));
+                }
+            };
+
+            const toggleTheme = () => {
+                const currentTheme = localStorage.getItem('color-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                localStorage.setItem('color-theme', newTheme);
+                applyTheme(newTheme);
+            };
+            
+            themeToggleBtns.forEach(btn => btn.addEventListener('click', toggleTheme));
+
+            // Initial theme setup
+            const savedTheme = localStorage.getItem('color-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            applyTheme(savedTheme);
+
+            // Mobile menu toggle
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            // Close mobile menu when a link is clicked
+            mobileMenu.addEventListener('click', (e) => {
+                if (e.target.tagName === 'A') {
+                    mobileMenu.classList.add('hidden');
+                }
+            });
+
+            // Active link on scroll
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('href').substring(1) === entry.target.id) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, { rootMargin: "-50% 0px -50% 0px" });
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+        });
+    </script>
+</body>
+</html>
